@@ -1,0 +1,27 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, "feature-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.1-noble
+    timeout-minutes: 20
+    env:
+      SFTP_TEST_PASSWORD: ${{ github.run_id }}-password
+    steps:
+      - run: apt-get update -q && apt-get install -yq openssh-server openssh-client && mkdir -p /run/sshd
+      - run: echo "root:$SFTP_TEST_PASSWORD" | chpasswd
+      - uses: actions/checkout@v7
+      - run: swift build --build-tests
+      - run: swift test --skip-build
