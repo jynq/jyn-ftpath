@@ -8,7 +8,7 @@ public struct FilePermissions: RawRepresentable, Hashable, Sendable {
     }
 }
 
-public struct RemoteItem: Hashable, Sendable {
+public struct RemoteItem: Hashable, Identifiable, Sendable {
     public enum Kind: Hashable, Sendable {
         case file
         case directory
@@ -22,6 +22,7 @@ public struct RemoteItem: Hashable, Sendable {
     public let permissions: FilePermissions?
     public let modificationDate: Date?
 
+    public var id: RemotePath { path }
     public var name: String { path.name }
 
     public init(

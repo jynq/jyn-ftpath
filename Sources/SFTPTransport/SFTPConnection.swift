@@ -1,5 +1,6 @@
 import Citadel
 import Crypto
+import FileTransferDomain
 import Foundation
 import Logging
 import NIOConcurrencyHelpers
@@ -24,16 +25,6 @@ public enum SFTPCredential: Sendable {
     case privateKey(SSHPrivateKey)
 }
 
-public struct SSHHostKey: Hashable, Sendable {
-    public let openSSHPublicKey: String
-
-    public var fingerprint: String {
-        let encodedKey = openSSHPublicKey.split(separator: " ").dropFirst().first.map(String.init) ?? ""
-        let digest = SHA256.hash(data: Data(base64Encoded: encodedKey) ?? Data())
-        return "SHA256:" + Data(digest).base64EncodedString().replacingOccurrences(of: "=", with: "")
-    }
-}
-
 struct SFTPConnection: @unchecked Sendable {
     // NIOSSH uses the maximum packet size as the receive window, which limits the download speed.
     private static let receiveWindowLength = 4 * 1024 * 1024
@@ -44,7 +35,7 @@ struct SFTPConnection: @unchecked Sendable {
     static func open(
         to endpoint: SFTPEndpoint,
         credential: SFTPCredential,
-        verifyHostKey: @escaping @Sendable (SSHHostKey) -> Bool
+        verifyHostKey: @escaping @Sendable (HostKey) -> Bool
     ) async throws -> SFTPConnection {
         let isHostKeyRejected = NIOLockedValueBox(false)
         var settings = SSHClientSettings(
@@ -84,11 +75,11 @@ struct SFTPConnection: @unchecked Sendable {
 }
 
 private struct HostKeyVerification: NIOSSHClientServerAuthenticationDelegate, Sendable {
-    let verify: @Sendable (SSHHostKey) -> Bool
+    let verify: @Sendable (HostKey) -> Bool
     let isRejected: NIOLockedValueBox<Bool>
 
     func validateHostKey(hostKey: NIOSSHPublicKey, validationCompletePromise: EventLoopPromise<Void>) {
-        if verify(SSHHostKey(openSSHPublicKey: String(openSSHPublicKey: hostKey))) {
+        if verify(HostKey(hostKey)) {
             validationCompletePromise.succeed(())
         } else {
             isRejected.withLockedValue { $0 = true }
@@ -121,5 +112,15 @@ private struct PrivateKeyAuthentication: NIOSSHClientUserAuthenticationDelegate,
         nextChallengePromise.succeed(
             .init(username: username, serviceName: "", offer: .privateKey(.init(privateKey: key.authenticationKey)))
         )
+    }
+}
+
+private extension HostKey {
+    init(_ publicKey: NIOSSHPublicKey) {
+        let text = String(openSSHPublicKey: publicKey)
+        let encodedKey = text.split(separator: " ").dropFirst().first.map(String.init) ?? ""
+        let digest = SHA256.hash(data: Data(base64Encoded: encodedKey) ?? Data())
+        let fingerprint = Data(digest).base64EncodedString().replacingOccurrences(of: "=", with: "")
+        self.init(openSSHPublicKey: text, fingerprint: "SHA256:" + fingerprint)
     }
 }

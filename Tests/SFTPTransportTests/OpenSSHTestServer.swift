@@ -72,8 +72,8 @@ final class OpenSSHTestServer: Sendable {
         SFTPEndpoint(host: "127.0.0.1", port: port, username: NSUserName())
     }
 
-    init(authorizedKeys: [String]) async throws {
-        port = Int.random(in: 20_000..<60_000)
+    init(authorizedKeys: [String], port: Int = .random(in: 20_000..<60_000)) async throws {
+        self.port = port
         directory = URL(fileURLWithPath: "/tmp/sftp-test-\(UUID().uuidString)")
         let files = directory.appendingPathComponent("files")
         try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
