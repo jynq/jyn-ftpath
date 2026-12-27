@@ -9,8 +9,9 @@
 /* Begin PBXBuildFile section */
 		A1F00000000000000000005A = {isa = PBXBuildFile; productRef = A1F000000000000000000050 /* RemoteFileSystem */; };
 		A1F00000000000000000005B = {isa = PBXBuildFile; productRef = A1F000000000000000000051 /* FileTransferDomain */; };
-		A1F00000000000000000005C = {isa = PBXBuildFile; productRef = A1F000000000000000000052 /* PlatformSecurity */; };
-		A1F00000000000000000005D = {isa = PBXBuildFile; productRef = A1F000000000000000000053 /* SFTPTransport */; };
+		A1F00000000000000000005C = {isa = PBXBuildFile; productRef = A1F000000000000000000052 /* LocalFileSystem */; };
+		A1F00000000000000000005D = {isa = PBXBuildFile; productRef = A1F000000000000000000053 /* PlatformSecurity */; };
+		A1F00000000000000000005E = {isa = PBXBuildFile; productRef = A1F000000000000000000054 /* SFTPTransport */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -50,6 +51,7 @@
 				A1F00000000000000000005B,
 				A1F00000000000000000005C,
 				A1F00000000000000000005D,
+				A1F00000000000000000005E,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -105,6 +107,7 @@
 				A1F000000000000000000051,
 				A1F000000000000000000052,
 				A1F000000000000000000053,
+				A1F000000000000000000054,
 			);
 			productName = JynFTPath;
 			productReference = A1F000000000000000000006;
@@ -366,12 +369,17 @@
 			package = A1F000000000000000000040;
 			productName = FileTransferDomain;
 		};
-		A1F000000000000000000052 /* PlatformSecurity */ = {
+		A1F000000000000000000052 /* LocalFileSystem */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1F000000000000000000040;
+			productName = LocalFileSystem;
+		};
+		A1F000000000000000000053 /* PlatformSecurity */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1F000000000000000000040;
 			productName = PlatformSecurity;
 		};
-		A1F000000000000000000053 /* SFTPTransport */ = {
+		A1F000000000000000000054 /* SFTPTransport */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1F000000000000000000040;
 			productName = SFTPTransport;
