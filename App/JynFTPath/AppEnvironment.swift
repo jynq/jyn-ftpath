@@ -6,6 +6,7 @@ import SFTPTransport
 struct AppEnvironment: Sendable {
     let connectionService: ConnectionService
     let serverStore: ServerStore
+    let localFolderStore: LocalFolderStore
     let bookmarkManager: BookmarkManager
 
     init(directory: URL, keychainService: String) {
@@ -16,6 +17,7 @@ struct AppEnvironment: Sendable {
         #endif
         bookmarkManager = BookmarkManager()
         serverStore = ServerStore(file: directory.appending(path: "servers.json"))
+        localFolderStore = LocalFolderStore(file: directory.appending(path: "local-folder.json"))
         connectionService = ConnectionService(
             connector: SFTPConnector(),
             secretStore: KeychainService(service: keychainService, storage: storage),

@@ -10,6 +10,8 @@ enum ErrorDescription {
         case let error as RemoteFileError: message(for: error)
         case let error as SSHPrivateKeyError: message(for: error)
         case let error as ConnectionError: message(for: error)
+        case FileBrowserError.invalidName: "error.invalidName"
+        case FileBrowserError.nameTaken: "error.nameTaken"
         case is KeychainError: "error.keychain"
         case is DecodingError: "error.storeDamaged"
         default: "error.unknown"

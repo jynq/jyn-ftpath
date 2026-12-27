@@ -6,8 +6,8 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if let server = model.connectedServer {
-                RemoteListView(model: model)
+            if let server = model.connectedServer, let serverPane = model.serverPane {
+                BrowserView(model: model, serverPane: serverPane, serverName: server.displayName)
                     .navigationTitle(Text(verbatim: server.displayName))
             } else {
                 NavigationSplitView {
@@ -18,7 +18,7 @@ struct RootView: View {
                 .navigationTitle("app.name")
             }
         }
-        .frame(minWidth: 720, minHeight: 480)
+        .frame(minWidth: 820, minHeight: 480)
         .task { await model.loadServers() }
         .sheet(item: $model.hostKeyQuestion) { HostKeyView(model: model, question: $0) }
         .alert(

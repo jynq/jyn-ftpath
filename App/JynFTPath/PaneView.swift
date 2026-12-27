@@ -1,0 +1,172 @@
+import FileTransferDomain
+import RemoteFileSystem
+import SwiftUI
+
+struct PaneView<Accessory: View>: View {
+    private enum NamePrompt {
+        case newFolder
+        case rename(RemoteItem)
+    }
+
+    @Bindable var pane: PaneModel
+    let title: Text
+    @ViewBuilder let accessory: Accessory
+    @State private var namePrompt: NamePrompt?
+    @State private var typedName = ""
+    @State private var itemsToDelete: [RemoteItem] = []
+    @State private var itemWithPermissions: RemoteItem?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            table
+            Divider()
+            footer
+        }
+        .alert(namePromptTitle, isPresented: isPresented($namePrompt)) {
+            TextField("list.name", text: $typedName)
+            Button("action.save") { submitName() }
+            Button("action.cancel", role: .cancel) {}
+        }
+        .confirmationDialog(
+            pane.side == .mac
+                ? Text("browser.trashQuestion \(itemsToDelete.count)")
+                : Text("browser.deleteQuestion \(itemsToDelete.count)"),
+            isPresented: Binding(get: { !itemsToDelete.isEmpty }, set: { if !$0 { itemsToDelete = [] } })
+        ) {
+            Button(pane.side == .mac ? "browser.trash" : "browser.delete", role: .destructive) {
+                let items = itemsToDelete
+                Task { await pane.delete(items) }
+            }
+            Button("action.cancel", role: .cancel) {}
+        } message: {
+            if pane.side == .server { Text("browser.deleteWarning") }
+        }
+        .sheet(item: $itemWithPermissions) { item in
+            PermissionsView(item: item) { access in Task { await pane.setAccess(access, for: item) } }
+        }
+        .alert("error.title", isPresented: isPresented($pane.errorMessage), presenting: pane.errorMessage) { _ in
+            Button("action.close", role: .cancel) {}
+        } message: {
+            Text($0)
+        }
+    }
+
+    private var header: some View {
+        HStack {
+            title.font(.headline).lineLimit(1)
+            if let path = pane.path {
+                Text(verbatim: path.rawValue)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.head)
+                    .help(Text(verbatim: path.rawValue))
+            }
+            Spacer()
+            if pane.isLoading { ProgressView().controlSize(.small) }
+            Group {
+                Button("browser.goUp", systemImage: "arrow.up") { Task { await pane.goUp() } }
+                    .disabled(!pane.canGoUp)
+                Button("browser.reload", systemImage: "arrow.clockwise") { Task { await pane.reload() } }
+                Button("browser.newFolder", systemImage: "folder.badge.plus") { ask(.newFolder, name: "") }
+                Toggle("browser.showHidden", systemImage: "eye", isOn: $pane.showsHiddenItems).toggleStyle(.button)
+                accessory
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+        }
+        .padding(8)
+    }
+
+    private var table: some View {
+        Table(pane.visibleItems, selection: $pane.selection, sortOrder: $pane.sortOrder) {
+            TableColumn("list.name", sortUsing: ItemComparator(field: .name)) { item in
+                Label { Text(verbatim: item.name) } icon: { Image(systemName: symbol(for: item.kind)) }
+            }
+            .width(min: 140, ideal: 220)
+            TableColumn("list.size", sortUsing: ItemComparator(field: .size)) { item in
+                if item.kind == .file, let size = item.size {
+                    Text(Int64(clamping: size), format: .byteCount(style: .file))
+                }
+            }
+            .width(min: 60, ideal: 80)
+            TableColumn("list.modified", sortUsing: ItemComparator(field: .modificationDate)) { item in
+                if let date = item.modificationDate {
+                    Text(date, format: .dateTime.year().month(.twoDigits).day(.twoDigits).hour().minute())
+                }
+            }
+            .width(min: 90, ideal: 130)
+            TableColumn("list.permissions", sortUsing: ItemComparator(field: .permissions)) { item in
+                if let permissions = item.permissions {
+                    Text(verbatim: String(permissions.rawValue, radix: 8)).monospaced()
+                }
+            }
+            .width(min: 50, ideal: 60)
+        }
+        .contextMenu(forSelectionType: RemotePath.self) { paths in
+            contextMenu(for: pane.items(at: paths))
+        } primaryAction: { paths in
+            guard let item = pane.items(at: paths).first else { return }
+            Task { await pane.activate(item) }
+        }
+        .onDeleteCommand { itemsToDelete = pane.selectedItems }
+    }
+
+    @ViewBuilder
+    private func contextMenu(for items: [RemoteItem]) -> some View {
+        if items.isEmpty {
+            Button("browser.newFolder") { ask(.newFolder, name: "") }
+        }
+        if items.count == 1, let item = items.first {
+            if item.kind != .file { Button("browser.open") { Task { await pane.activate(item) } } }
+            Button("browser.rename") { ask(.rename(item), name: item.name) }
+            if item.kind != .symbolicLink { Button("browser.permissions") { itemWithPermissions = item } }
+        }
+        if !items.isEmpty {
+            Button(pane.side == .mac ? "browser.trash" : "browser.delete", role: .destructive) { itemsToDelete = items }
+        }
+    }
+
+    private var footer: some View {
+        HStack {
+            Text("browser.itemCount \(pane.visibleItems.count)")
+            Spacer()
+            if !pane.selection.isEmpty { Text("browser.selectedCount \(pane.selection.count)") }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+    }
+
+    private var namePromptTitle: LocalizedStringKey {
+        if case .rename = namePrompt { "browser.rename" } else { "browser.newFolder" }
+    }
+
+    private func ask(_ prompt: NamePrompt, name: String) {
+        typedName = name
+        namePrompt = prompt
+    }
+
+    private func submitName() {
+        let name = typedName
+        switch namePrompt {
+        case .newFolder: Task { await pane.createFolder(named: name) }
+        case .rename(let item): Task { await pane.rename(item, to: name) }
+        case nil: break
+        }
+    }
+
+    private func isPresented<Value>(_ value: Binding<Value?>) -> Binding<Bool> {
+        Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
+    }
+
+    private func symbol(for kind: RemoteItem.Kind) -> String {
+        switch kind {
+        case .directory: "folder"
+        case .symbolicLink: "arrow.up.right"
+        case .file, .other: "doc"
+        }
+    }
+}

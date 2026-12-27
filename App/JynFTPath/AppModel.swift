@@ -1,6 +1,8 @@
 import FileTransferDomain
 import Foundation
+import LocalFileSystem
 import Observation
+import PlatformSecurity
 import RemoteFileSystem
 
 struct HostKeyQuestion: Identifiable {
@@ -20,10 +22,12 @@ final class AppModel {
     private(set) var servers: [SavedServer] = []
     private(set) var isConnecting = false
     private(set) var connectedServer: SavedServer?
-    private(set) var items: [RemoteItem] = []
+    private(set) var serverPane: PaneModel?
+    private(set) var localPane: PaneModel?
 
     private let environment: AppEnvironment
     private var fileSystem: (any RemoteFileSystem)?
+    private var localFolder: SecurityScopedFolder?
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -60,13 +64,16 @@ final class AppModel {
         isConnecting = true
         defer { isConnecting = false }
         do {
-            fileSystem = try await environment.connectionService.connect(
+            let connected = try await environment.connectionService.connect(
                 to: server, secret: draft.secret, remembersSecret: draft.remembersSecret
             )
             draft.secret = ""
+            let pane = PaneModel(side: .server, fileSystem: connected)
+            fileSystem = connected
+            serverPane = pane
             connectedServer = server
             await loadServers()
-            await open(RemotePath("."))
+            await pane.open(RemotePath("."))
         } catch ConnectionError.unknownHostKey(let presented) {
             hostKeyQuestion = HostKeyQuestion(server: server, presented: presented, trusted: nil)
         } catch ConnectionError.changedHostKey(let trusted, let presented) {
@@ -92,12 +99,36 @@ final class AppModel {
         }
     }
 
-    func open(_ path: RemotePath) async {
-        guard let fileSystem else { return }
-        await reportingErrors {
-            items = try await fileSystem.list(at: path).sorted {
-                $0.name.localizedStandardCompare($1.name) == .orderedAscending
+    func restoreLocalFolder() async {
+        guard localPane == nil, let bookmark = try? await environment.localFolderStore.bookmark() else { return }
+        await openLocalFolder(bookmark: bookmark)
+    }
+
+    func chooseLocalFolder(_ result: Result<URL, Error>) async {
+        do {
+            let bookmark = try environment.bookmarkManager.createFolderBookmark(for: result.get())
+            try await environment.localFolderStore.save(bookmark: bookmark)
+            await openLocalFolder(bookmark: bookmark)
+        } catch {
+            errorMessage = "error.folderUnavailable"
+        }
+    }
+
+    private func openLocalFolder(bookmark: Data) async {
+        do {
+            let folder = try environment.bookmarkManager.openFolder(bookmark: bookmark)
+            if let renewedBookmark = folder.renewedBookmark {
+                try await environment.localFolderStore.save(bookmark: renewedBookmark)
             }
+            let root = RemotePath(folder.url.path(percentEncoded: false))
+            let pane = PaneModel(side: .mac, fileSystem: LocalFileSystem(), root: root)
+            localFolder = folder
+            localPane = pane
+            await pane.open(root)
+        } catch {
+            localPane = nil
+            localFolder = nil
+            errorMessage = "error.folderUnavailable"
         }
     }
 
@@ -105,7 +136,7 @@ final class AppModel {
         await fileSystem?.disconnect()
         fileSystem = nil
         connectedServer = nil
-        items = []
+        serverPane = nil
     }
 
     private func reportingErrors(_ operation: () async throws -> Void) async {
