@@ -1,4 +1,5 @@
 import Citadel
+import FileTransferDomain
 import Foundation
 import RemoteFileSystem
 
@@ -19,7 +20,7 @@ public final class SFTPFileSystem: RemoteFileSystem {
         to endpoint: SFTPEndpoint,
         credential: SFTPCredential,
         maximumRequestsInFlight: Int = 64,
-        verifyHostKey: @escaping @Sendable (SSHHostKey) -> Bool
+        verifyHostKey: @escaping @Sendable (HostKey) -> Bool
     ) async throws -> SFTPFileSystem {
         let connection = try await SFTPConnection.open(to: endpoint, credential: credential, verifyHostKey: verifyHostKey)
         return SFTPFileSystem(connection: connection, maximumRequestsInFlight: max(1, maximumRequestsInFlight))

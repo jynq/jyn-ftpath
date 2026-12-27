@@ -7,6 +7,8 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "RemoteFileSystem", targets: ["RemoteFileSystem"]),
+        .library(name: "FileTransferDomain", targets: ["FileTransferDomain"]),
+        .library(name: "PlatformSecurity", targets: ["PlatformSecurity"]),
         .library(name: "SFTPTransport", targets: ["SFTPTransport"]),
         .executable(name: "transfer-benchmark", targets: ["TransferBenchmark"]),
     ],
@@ -19,11 +21,15 @@ let package = Package(
     ],
     targets: [
         .target(name: "RemoteFileSystem"),
+        .target(name: "RemoteFileSystemTesting", dependencies: ["RemoteFileSystem"]),
+        .target(name: "FileTransferDomain", dependencies: ["RemoteFileSystem"]),
+        .target(name: "PlatformSecurity", dependencies: ["FileTransferDomain"]),
         .target(name: "CBcryptBridge"),
         .target(
             name: "SFTPTransport",
             dependencies: [
                 "RemoteFileSystem",
+                "FileTransferDomain",
                 "CBcryptBridge",
                 .product(name: "Citadel", package: "Citadel"),
                 .product(name: "NIOSSH", package: "swift-nio-ssh"),
@@ -41,7 +47,11 @@ let package = Package(
         ),
         .testTarget(
             name: "SFTPTransportTests",
-            dependencies: ["RemoteFileSystem", "SFTPTransport"]
+            dependencies: ["RemoteFileSystem", "FileTransferDomain", "SFTPTransport"]
+        ),
+        .testTarget(
+            name: "FileTransferDomainTests",
+            dependencies: ["RemoteFileSystem", "RemoteFileSystemTesting", "FileTransferDomain"]
         ),
     ]
 )
