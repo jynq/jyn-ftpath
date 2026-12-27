@@ -70,7 +70,7 @@ import Testing
             for index in 0..<10_000 { try Data().write(to: folder.appending(path: "file\(index).txt")) }
             let pane = pane(at: folder)
             let clock = ContinuousClock()
-            let loading = try await clock.measure { await pane.open(RemotePath(folder.path(percentEncoded: false))) }
+            let loading = await clock.measure { await pane.open(RemotePath(folder.path(percentEncoded: false))) }
             #expect(pane.visibleItems.count == 10_000)
 
             let window = NSWindow(
