@@ -102,6 +102,16 @@ private struct FakeKeyFileReader: KeyFileReader {
         #expect(await connector.log.requests.last?.credential == .password("secret"))
     }
 
+    @Test func reconnectsWithTypedPasswordWithoutStoringIt() async throws {
+        try await trustServer()
+        _ = try await service().reconnect(to: passwordServer, secret: "secret")
+        #expect(await connector.log.requests.last?.credential == .password("secret"))
+        #expect(try await serverStore.servers().isEmpty)
+        await #expect(throws: ConnectionError.passwordRequired) {
+            try await service().reconnect(to: passwordServer, secret: "")
+        }
+    }
+
     @Test func removesPasswordWhenUserStopsRememberingIt() async throws {
         try await trustServer()
         _ = try await service().connect(to: passwordServer, secret: "secret", remembersSecret: true)

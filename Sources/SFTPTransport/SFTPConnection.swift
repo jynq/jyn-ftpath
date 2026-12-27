@@ -68,9 +68,10 @@ struct SFTPConnection: @unchecked Sendable {
         try await sshClient.openSFTP(logger: Logger(label: "sftp") { _ in SwiftLogNoOpLogHandler() })
     }
 
+    // Closing an SFTP channel waits for the server, so the connection is closed first.
     func close() async {
-        try? await sftpClient.close()
         try? await sshClient.close()
+        try? await sftpClient.close()
     }
 }
 

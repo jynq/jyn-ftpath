@@ -49,7 +49,7 @@ let package = Package(
         ),
         .testTarget(
             name: "SFTPTransportTests",
-            dependencies: ["RemoteFileSystem", "FileTransferDomain", "SFTPTransport"]
+            dependencies: ["RemoteFileSystem", "FileTransferDomain", "LocalFileSystem", "SFTPTransport"]
         ),
         .testTarget(
             name: "FileTransferDomainTests",

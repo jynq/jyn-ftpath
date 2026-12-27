@@ -117,6 +117,19 @@ final class OpenSSHTestServer: Sendable {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    func signalSessions(_ signal: String) async throws {
+        for session in try await children(of: String(processIdentifier)) {
+            for process in try await children(of: session) + [session] {
+                try await runTool(["/bin/sh", "-c", "kill -\(signal) \(process) || true"])
+            }
+        }
+    }
+
+    private func children(of process: String) async throws -> [String] {
+        let output = try await runTool(["/bin/sh", "-c", "pgrep -P \(process) || true"])
+        return output.split(whereSeparator: \.isNewline).map(String.init)
+    }
+
     func localFile(_ name: String) -> URL {
         URL(fileURLWithPath: remoteDirectory.appending(name).rawValue)
     }
