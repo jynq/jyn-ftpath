@@ -24,10 +24,12 @@ final class AppModel {
     private(set) var connectedServer: SavedServer?
     private(set) var serverPane: PaneModel?
     private(set) var localPane: PaneModel?
+    private(set) var transfers: TransferModel?
 
     private let environment: AppEnvironment
     private var fileSystem: (any RemoteFileSystem)?
     private var localFolder: SecurityScopedFolder?
+    private var foldersUsedByTransfers: [SecurityScopedFolder] = []
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -67,9 +69,11 @@ final class AppModel {
             let connected = try await environment.connectionService.connect(
                 to: server, secret: draft.secret, remembersSecret: draft.remembersSecret
             )
+            let secret = draft.secret
             draft.secret = ""
             let pane = PaneModel(side: .server, fileSystem: connected)
             fileSystem = connected
+            transfers = makeTransferModel(server: server, secret: secret, fileSystem: connected)
             serverPane = pane
             connectedServer = server
             await loadServers()
@@ -122,6 +126,7 @@ final class AppModel {
             }
             let root = RemotePath(folder.url.path(percentEncoded: false))
             let pane = PaneModel(side: .mac, fileSystem: LocalFileSystem(), root: root)
+            if transfers != nil, let localFolder { foldersUsedByTransfers.append(localFolder) }
             localFolder = folder
             localPane = pane
             await pane.open(root)
@@ -132,11 +137,34 @@ final class AppModel {
         }
     }
 
+    func transfer(_ paths: [RemotePath], direction: TransferRequest.Direction) async {
+        let destinationPane = direction == .upload ? serverPane : localPane
+        guard let transfers, let folder = destinationPane?.path else { return }
+        await transfers.transfer(paths, direction: direction, into: folder)
+    }
+
     func disconnect() async {
-        await fileSystem?.disconnect()
+        let closedTransfers = transfers
+        let closedFileSystem = fileSystem
+        transfers = nil
         fileSystem = nil
         connectedServer = nil
         serverPane = nil
+        await closedTransfers?.close()
+        await closedFileSystem?.disconnect()
+        if transfers == nil { foldersUsedByTransfers = [] }
+    }
+
+    private func makeTransferModel(
+        server: SavedServer, secret: String, fileSystem: any RemoteFileSystem
+    ) -> TransferModel {
+        let connectionService = environment.connectionService
+        return TransferModel(localFileSystem: LocalFileSystem(), serverFileSystem: fileSystem) {
+            try await connectionService.reconnect(to: server, secret: secret)
+        } folderDidChange: { [weak self] direction in
+            let pane = direction == .upload ? self?.serverPane : self?.localPane
+            Task { await pane?.reload() }
+        }
     }
 
     private func reportingErrors(_ operation: () async throws -> Void) async {

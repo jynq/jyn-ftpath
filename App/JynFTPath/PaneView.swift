@@ -10,10 +10,14 @@ struct PaneView<Accessory: View>: View {
 
     @Bindable var pane: PaneModel
     let title: Text
+    let transfer: ([RemotePath]) -> Void
+    let receive: ([RemotePath]) -> Void
+    let makeFile: @Sendable (RemotePath) async throws -> URL
     @ViewBuilder let accessory: Accessory
     @State private var namePrompt: NamePrompt?
     @State private var typedName = ""
     @State private var itemsToDelete: [RemoteItem] = []
+    @State private var isDropTarget = false
     @State private var itemWithPermissions: RemoteItem?
 
     var body: some View {
@@ -21,6 +25,14 @@ struct PaneView<Accessory: View>: View {
             header
             Divider()
             table
+                .dropDestination(for: DroppedItem.self) { items, _ in
+                    let paths = items.compactMap { $0.path(for: incomingDirection) }
+                    receive(paths)
+                    return !paths.isEmpty
+                } isTargeted: { isDropTarget = $0 }
+                .overlay {
+                    if isDropTarget { Rectangle().strokeBorder(.tint, lineWidth: 2).allowsHitTesting(false) }
+                }
             Divider()
             footer
         }
@@ -66,6 +78,8 @@ struct PaneView<Accessory: View>: View {
             Spacer()
             if pane.isLoading { ProgressView().controlSize(.small) }
             Group {
+                Button(transferTitle, systemImage: transferSymbol) { transfer(pane.selectedItems.map(\.path)) }
+                    .disabled(pane.selection.isEmpty)
                 Button("browser.goUp", systemImage: "arrow.up") { Task { await pane.goUp() } }
                     .disabled(!pane.canGoUp)
                 Button("browser.reload", systemImage: "arrow.clockwise") { Task { await pane.reload() } }
@@ -80,7 +94,7 @@ struct PaneView<Accessory: View>: View {
     }
 
     private var table: some View {
-        Table(pane.visibleItems, selection: $pane.selection, sortOrder: $pane.sortOrder) {
+        Table(of: RemoteItem.self, selection: $pane.selection, sortOrder: $pane.sortOrder) {
             TableColumn("list.name", sortUsing: ItemComparator(field: .name)) { item in
                 Label { Text(verbatim: item.name) } icon: { Image(systemName: symbol(for: item.kind)) }
             }
@@ -103,6 +117,8 @@ struct PaneView<Accessory: View>: View {
                 }
             }
             .width(min: 50, ideal: 60)
+        } rows: {
+            ForEach(pane.visibleItems) { item in TableRow(item).draggable(paneItem(for: item)) }
         }
         .contextMenu(forSelectionType: RemotePath.self) { paths in
             contextMenu(for: pane.items(at: paths))
@@ -124,6 +140,8 @@ struct PaneView<Accessory: View>: View {
             if item.kind != .symbolicLink { Button("browser.permissions") { itemWithPermissions = item } }
         }
         if !items.isEmpty {
+            Button(transferTitle) { transfer(items.map(\.path)) }
+            Divider()
             Button(pane.side == .mac ? "browser.trash" : "browser.delete", role: .destructive) { itemsToDelete = items }
         }
     }
@@ -138,6 +156,21 @@ struct PaneView<Accessory: View>: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
+    }
+
+    private var incomingDirection: TransferRequest.Direction { pane.side == .server ? .upload : .download }
+
+    private var transferTitle: LocalizedStringKey { pane.side == .mac ? "transfers.upload" : "transfers.download" }
+
+    private var transferSymbol: String { pane.side == .mac ? "arrow.up.circle" : "arrow.down.circle" }
+
+    private func paneItem(for item: RemoteItem) -> PaneItem {
+        let path = item.path
+        let makeFile = makeFile
+        return PaneItem(
+            reference: PaneItemReference(isOnServer: pane.side == .server, path: path.rawValue),
+            isFolder: item.kind == .directory
+        ) { try await makeFile(path) }
     }
 
     private var namePromptTitle: LocalizedStringKey {
