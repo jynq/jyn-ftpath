@@ -13,11 +13,11 @@ struct PaneView<Accessory: View>: View {
     let transfer: ([RemotePath]) -> Void
     let receive: ([RemotePath]) -> Void
     let makeFile: @Sendable (RemotePath) async throws -> URL
+    let requestAccess: (RemotePath) -> Void
     @ViewBuilder let accessory: Accessory
     @State private var namePrompt: NamePrompt?
     @State private var typedName = ""
     @State private var itemsToDelete: [RemoteItem] = []
-    @State private var isDropTarget = false
     @State private var itemWithPermissions: RemoteItem?
 
     var body: some View {
@@ -25,14 +25,7 @@ struct PaneView<Accessory: View>: View {
             header
             Divider()
             table
-                .dropDestination(for: DroppedItem.self) { items, _ in
-                    let paths = items.compactMap { $0.path(for: incomingDirection) }
-                    receive(paths)
-                    return !paths.isEmpty
-                } isTargeted: { isDropTarget = $0 }
-                .overlay {
-                    if isDropTarget { Rectangle().strokeBorder(.tint, lineWidth: 2).allowsHitTesting(false) }
-                }
+                .background(TableDragAndDrop(pane: pane, receive: receive, makeFile: makeFile))
             Divider()
             footer
         }
@@ -66,22 +59,25 @@ struct PaneView<Accessory: View>: View {
     }
 
     private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            toolbar
+            if let path = pane.path { PathBar(path: path, open: navigate) }
+        }
+        .padding(8)
+    }
+
+    private var toolbar: some View {
         HStack {
             title.font(.headline).lineLimit(1)
-            if let path = pane.path {
-                Text(verbatim: path.rawValue)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                    .help(Text(verbatim: path.rawValue))
-            }
             Spacer()
             if pane.isLoading { ProgressView().controlSize(.small) }
             Group {
                 Button(transferTitle, systemImage: transferSymbol) { transfer(pane.selectedItems.map(\.path)) }
                     .disabled(pane.selection.isEmpty)
-                Button("browser.goUp", systemImage: "arrow.up") { Task { await pane.goUp() } }
-                    .disabled(!pane.canGoUp)
+                Button("browser.goToStart", systemImage: "house") { pane.startPath.map(navigate) }
+                    .disabled(pane.path == pane.startPath)
+                Button("browser.goUp", systemImage: "arrow.up") { pane.parentPath.map(navigate) }
+                    .disabled(pane.parentPath == nil)
                 Button("browser.reload", systemImage: "arrow.clockwise") { Task { await pane.reload() } }
                 Button("browser.newFolder", systemImage: "folder.badge.plus") { ask(.newFolder, name: "") }
                 Toggle("browser.showHidden", systemImage: "eye", isOn: $pane.showsHiddenItems).toggleStyle(.button)
@@ -90,7 +86,14 @@ struct PaneView<Accessory: View>: View {
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
         }
-        .padding(8)
+    }
+
+    private func navigate(to path: RemotePath) {
+        if pane.isAccessible(path) {
+            Task { await pane.open(path) }
+        } else {
+            requestAccess(path)
+        }
     }
 
     private var table: some View {
@@ -118,7 +121,7 @@ struct PaneView<Accessory: View>: View {
             }
             .width(min: 50, ideal: 60)
         } rows: {
-            ForEach(pane.visibleItems) { item in TableRow(item).draggable(paneItem(for: item)) }
+            ForEach(pane.visibleItems) { item in TableRow(item).itemProvider { NSItemProvider() } }
         }
         .contextMenu(forSelectionType: RemotePath.self) { paths in
             contextMenu(for: pane.items(at: paths))
@@ -158,20 +161,9 @@ struct PaneView<Accessory: View>: View {
         .padding(.vertical, 4)
     }
 
-    private var incomingDirection: TransferRequest.Direction { pane.side == .server ? .upload : .download }
-
     private var transferTitle: LocalizedStringKey { pane.side == .mac ? "transfers.upload" : "transfers.download" }
 
     private var transferSymbol: String { pane.side == .mac ? "arrow.up.circle" : "arrow.down.circle" }
-
-    private func paneItem(for item: RemoteItem) -> PaneItem {
-        let path = item.path
-        let makeFile = makeFile
-        return PaneItem(
-            reference: PaneItemReference(isOnServer: pane.side == .server, path: path.rawValue),
-            isFolder: item.kind == .directory
-        ) { try await makeFile(path) }
-    }
 
     private var namePromptTitle: LocalizedStringKey {
         if case .rename = namePrompt { "browser.rename" } else { "browser.newFolder" }

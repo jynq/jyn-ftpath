@@ -212,37 +212,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jyn FTPath"
+            "value" : "FTPath"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jyn FTPath"
+            "value" : "FTPath"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jyn FTPath"
+            "value" : "FTPath"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jyn FTPath"
+            "value" : "FTPath"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jyn FTPath"
+            "value" : "FTPath"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jyn FTPath"
+            "value" : "FTPath"
           }
         }
       }
@@ -556,6 +556,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Цю дію не можна скасувати. Папки видаляються з усім вмістом."
+          }
+        }
+      }
+    },
+    "browser.folderAccessHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS lets the app open only folders you choose here. Choose a higher folder to move freely inside it."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS pozwala aplikacji otwierać tylko foldery wybrane tutaj. Wybierz folder wyżej, aby swobodnie poruszać się w jego wnętrzu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS erlaubt der App nur Ordner, die du hier auswählst. Wähle einen übergeordneten Ordner, um dich darin frei zu bewegen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS n’autorise l’app à ouvrir que les dossiers choisis ici. Choisissez un dossier plus haut pour y naviguer librement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS solo permite a la app abrir las carpetas que elijas aquí. Elige una carpeta superior para moverte libremente dentro de ella."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS дозволяє програмі відкривати лише вибрані тут папки. Виберіть папку вищого рівня, щоб вільно переходити всередині неї."
+          }
+        }
+      }
+    },
+    "browser.goToStart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to starting folder"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wróć do folderu początkowego"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Startordner"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir au dossier de départ"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ir a la carpeta inicial"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До початкової папки"
           }
         }
       }

@@ -25,7 +25,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A1F000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JynFTPath.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1F000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FTPath.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1F000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JynFTPathTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -271,31 +271,35 @@
 		A1F000000000000000000032 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = JynFTPath/JynFTPath.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Jyn FTPath";
+				INFOPLIST_KEY_CFBundleDisplayName = FTPath;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = pl.com.jyn.ftpath;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = JynFTPath;
+				PRODUCT_NAME = FTPath;
 			};
 			name = Debug;
 		};
 		A1F000000000000000000033 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = JynFTPath/JynFTPath.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Jyn FTPath";
+				INFOPLIST_KEY_CFBundleDisplayName = FTPath;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = pl.com.jyn.ftpath;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = JynFTPath;
+				PRODUCT_NAME = FTPath;
 			};
 			name = Release;
 		};
@@ -306,7 +310,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = pl.com.jyn.ftpath.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/JynFTPath.app/Contents/MacOS/JynFTPath";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FTPath.app/Contents/MacOS/FTPath";
 			};
 			name = Debug;
 		};
@@ -317,7 +321,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = pl.com.jyn.ftpath.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/JynFTPath.app/Contents/MacOS/JynFTPath";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FTPath.app/Contents/MacOS/FTPath";
 			};
 			name = Release;
 		};

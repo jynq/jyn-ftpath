@@ -22,25 +22,29 @@ final class PaneModel {
     }
     private(set) var visibleItems: [RemoteItem] = []
     private(set) var path: RemotePath?
+    private(set) var startPath: RemotePath?
     private(set) var isLoading = false
 
     private let fileSystem: any RemoteFileSystem
     private let service: FileBrowserService
-    private let root: RemotePath
     private var listing: FolderListing?
     private var loadIdentifier = UUID()
     private var updateIdentifier = UUID()
 
-    init(side: Side, fileSystem: any RemoteFileSystem, root: RemotePath = .root) {
+    init(side: Side, fileSystem: any RemoteFileSystem) {
         self.side = side
         self.fileSystem = fileSystem
-        self.root = root.rawValue.count > 1 && root.rawValue.hasSuffix("/") ? RemotePath(String(root.rawValue.dropLast())) : root
         service = FileBrowserService(fileSystem: fileSystem)
     }
 
     var selectedItems: [RemoteItem] { items(at: selection) }
 
-    var canGoUp: Bool { path != nil && path != root && path != .root }
+    var parentPath: RemotePath? { path == .root ? nil : path?.parent }
+
+    func isAccessible(_ path: RemotePath) -> Bool {
+        guard side == .mac, let startPath else { return true }
+        return path.isInside(startPath)
+    }
 
     func items(at paths: Set<RemotePath>) -> [RemoteItem] {
         visibleItems.filter { paths.contains($0.path) }
@@ -56,6 +60,7 @@ final class PaneModel {
             listing = loaded
             if path != loaded.path { selection = [] }
             path = loaded.path
+            startPath = startPath ?? loaded.path
             await updateVisibleItems()
         } catch {
             guard loadIdentifier == identifier else { return }
@@ -75,11 +80,6 @@ final class PaneModel {
         case .file, .other:
             break
         }
-    }
-
-    func goUp() async {
-        guard canGoUp, let path else { return }
-        await open(path.parent)
     }
 
     func reload() async {
