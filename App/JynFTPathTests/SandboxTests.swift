@@ -10,7 +10,7 @@ import Testing
     @Test func runsInsideSandbox() throws {
         #expect(environment["APP_SANDBOX_CONTAINER_ID"] != nil)
         let outsideFile = try #require(environment["SFTP_OUTSIDE_FILE"])
-        #expect(throws: CocoaError.self) { try Data(contentsOf: URL(fileURLWithPath: outsideFile)) }
+        #expect(throws: CocoaError.self) { try Data("changed".utf8).write(to: URL(fileURLWithPath: outsideFile)) }
     }
 
     @Test(arguments: ["ED25519", "ECDSA", "RSA"])
