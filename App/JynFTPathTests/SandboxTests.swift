@@ -1,8 +1,10 @@
 import CryptoKit
+import FileTransferDomain
 import Foundation
 import RemoteFileSystem
 import SFTPTransport
 import Testing
+@testable import JynFTPath
 
 @Suite(.serialized) struct SandboxTests {
     private let environment = ProcessInfo.processInfo.environment
@@ -35,6 +37,75 @@ import Testing
         try await fileSystem.remove(at: path)
         await fileSystem.disconnect()
         print("upload=\(1024 / downloadStart.timeIntervalSince(uploadStart)) download=\(1024 / end.timeIntervalSince(downloadStart))")
+    }
+
+    @Test func reconnectsAfterRestartWithoutAskingForAnything() async throws {
+        try await withSavedServer { directory, keychainService, server in
+            let restarted = AppEnvironment(directory: directory, keychainService: keychainService)
+            let restored = try #require(try await restarted.serverStore.servers().first)
+            #expect(restored.id == server.id)
+            let fileSystem = try await restarted.connectionService.connect(
+                to: restored, secret: nil, remembersSecret: true
+            )
+            #expect(try await fileSystem.attributes(at: remoteDirectory()).kind == .directory)
+            await fileSystem.disconnect()
+        }
+    }
+
+    @Test func blocksServerWhoseKeyChanged() async throws {
+        try await withSavedServer { directory, keychainService, server in
+            let restarted = AppEnvironment(directory: directory, keychainService: keychainService)
+            let otherKey = HostKey(openSSHPublicKey: "ssh-ed25519 AAAA", fingerprint: "SHA256:other")
+            try await restarted.connectionService.trust(otherKey, for: server)
+            let error = await #expect(throws: ConnectionError.self) {
+                try await restarted.connectionService.connect(to: server, secret: nil, remembersSecret: true)
+            }
+            guard case .changedHostKey(otherKey, let presented) = error else {
+                Issue.record("\(String(describing: error))")
+                return
+            }
+            #expect(presented.fingerprint == environment["SFTP_FINGERPRINT"])
+        }
+    }
+
+    private func withSavedServer(
+        _ operation: (URL, String, SavedServer) async throws -> Void
+    ) async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let keychainService = "pl.com.jyn.ftpath.tests.\(UUID().uuidString)"
+        let appEnvironment = AppEnvironment(directory: directory, keychainService: keychainService)
+        let keyFile = directory.appending(path: "key")
+        let encodedKey = try #require(environment["SFTP_KEY_ECDSA"])
+        try #require(Data(base64Encoded: encodedKey)).write(to: keyFile)
+        let server = SavedServer(
+            host: "127.0.0.1",
+            port: try #require(environment["SFTP_PORT"].flatMap(Int.init)),
+            username: try #require(environment["SFTP_USER"]),
+            authentication: .privateKey(KeyFileReference(
+                fileName: "key", bookmark: try appEnvironment.bookmarkManager.createReadOnlyBookmark(for: keyFile)
+            ))
+        )
+        let passphrase = try #require(environment["SFTP_PASSPHRASE"])
+        let service = appEnvironment.connectionService
+        let error = await #expect(throws: ConnectionError.self) {
+            try await service.connect(to: server, secret: passphrase, remembersSecret: true)
+        }
+        guard case .unknownHostKey(let hostKey) = error else {
+            Issue.record("\(String(describing: error))")
+            return
+        }
+        #expect(hostKey.fingerprint == environment["SFTP_FINGERPRINT"])
+        try await service.trust(hostKey, for: server)
+        await (try service.connect(to: server, secret: passphrase, remembersSecret: true)).disconnect()
+        do {
+            try await operation(directory, keychainService, server)
+            try await service.forget(server)
+        } catch {
+            try? await service.forget(server)
+            throw error
+        }
     }
 
     private func remoteDirectory() throws -> RemotePath {

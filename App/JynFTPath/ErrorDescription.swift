@@ -1,4 +1,6 @@
+import FileTransferDomain
 import Foundation
+import PlatformSecurity
 import RemoteFileSystem
 import SFTPTransport
 
@@ -7,7 +9,18 @@ enum ErrorDescription {
         switch error {
         case let error as RemoteFileError: message(for: error)
         case let error as SSHPrivateKeyError: message(for: error)
+        case let error as ConnectionError: message(for: error)
+        case is KeychainError: "error.keychain"
+        case is DecodingError: "error.storeDamaged"
         default: "error.unknown"
+        }
+    }
+
+    private static func message(for error: ConnectionError) -> LocalizedStringResource {
+        switch error {
+        case .passwordRequired: "error.passwordRequired"
+        case .unknownHostKey, .changedHostKey: "error.hostKeyRejected"
+        case .keyFileUnavailable: "error.keyUnreadable"
         }
     }
 
