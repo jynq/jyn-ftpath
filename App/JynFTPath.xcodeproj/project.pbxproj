@@ -7,8 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A1F000000000000000000043 = {isa = PBXBuildFile; productRef = A1F000000000000000000041 /* RemoteFileSystem */; };
-		A1F000000000000000000044 = {isa = PBXBuildFile; productRef = A1F000000000000000000042 /* SFTPTransport */; };
+		A1F00000000000000000005A = {isa = PBXBuildFile; productRef = A1F000000000000000000050 /* RemoteFileSystem */; };
+		A1F00000000000000000005B = {isa = PBXBuildFile; productRef = A1F000000000000000000051 /* FileTransferDomain */; };
+		A1F00000000000000000005C = {isa = PBXBuildFile; productRef = A1F000000000000000000052 /* PlatformSecurity */; };
+		A1F00000000000000000005D = {isa = PBXBuildFile; productRef = A1F000000000000000000053 /* SFTPTransport */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -44,8 +46,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A1F000000000000000000043,
-				A1F000000000000000000044,
+				A1F00000000000000000005A,
+				A1F00000000000000000005B,
+				A1F00000000000000000005C,
+				A1F00000000000000000005D,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -97,8 +101,10 @@
 			);
 			name = JynFTPath;
 			packageProductDependencies = (
-				A1F000000000000000000041,
-				A1F000000000000000000042,
+				A1F000000000000000000050,
+				A1F000000000000000000051,
+				A1F000000000000000000052,
+				A1F000000000000000000053,
 			);
 			productName = JynFTPath;
 			productReference = A1F000000000000000000006;
@@ -350,12 +356,22 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A1F000000000000000000041 /* RemoteFileSystem */ = {
+		A1F000000000000000000050 /* RemoteFileSystem */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1F000000000000000000040;
 			productName = RemoteFileSystem;
 		};
-		A1F000000000000000000042 /* SFTPTransport */ = {
+		A1F000000000000000000051 /* FileTransferDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1F000000000000000000040;
+			productName = FileTransferDomain;
+		};
+		A1F000000000000000000052 /* PlatformSecurity */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1F000000000000000000040;
+			productName = PlatformSecurity;
+		};
+		A1F000000000000000000053 /* SFTPTransport */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1F000000000000000000040;
 			productName = SFTPTransport;
