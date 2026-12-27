@@ -94,8 +94,8 @@ public final class SFTPFileSystem: RemoteFileSystem {
     }
 
     public func disconnect() async {
-        await directoryListingChannels.close()
         await connection.close()
+        await directoryListingChannels.close()
     }
 
     private func perform<Result>(_ operation: () async throws -> Result) async throws -> Result {

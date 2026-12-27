@@ -52,6 +52,13 @@ public struct ConnectionService: Sendable {
         return fileSystem
     }
 
+    public func reconnect(to server: SavedServer, secret: String?) async throws -> any RemoteFileSystem {
+        var server = server
+        let typedSecret = secret.flatMap { $0.isEmpty ? nil : $0 }
+        let secret = try typedSecret ?? secretStore.secret(for: server.secretIdentifier)
+        return try await openConnection(to: server, credential: credential(for: &server, secret: secret))
+    }
+
     public func trust(_ hostKey: HostKey, for server: SavedServer) async throws {
         try await hostKeyStore.trust(hostKey, host: server.host, port: server.port)
     }

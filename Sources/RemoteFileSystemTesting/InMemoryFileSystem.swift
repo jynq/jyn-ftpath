@@ -52,8 +52,12 @@ public actor InMemoryFileSystem: RemoteFileSystem {
     public func write(to path: RemotePath, offset: UInt64, source: AsyncThrowingStream<Data, Error>) async throws {
         _ = try node(at: path.parent)
         var data = offset == 0 ? Data() : try content(at: path).prefix(Int(offset))
-        for try await piece in source { data.append(piece) }
         nodes[path] = .file(Data(data))
+        for try await piece in source {
+            guard isConnected else { throw RemoteFileError.connectionLost }
+            data.append(piece)
+            nodes[path] = .file(Data(data))
+        }
     }
 
     public func createDirectory(at path: RemotePath) throws {
