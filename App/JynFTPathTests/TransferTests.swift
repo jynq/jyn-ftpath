@@ -1,9 +1,9 @@
+import AppKit
 import FileTransferDomain
 import Foundation
 import LocalFileSystem
 import RemoteFileSystem
 import Testing
-import UniformTypeIdentifiers
 @testable import JynFTPath
 
 @MainActor
@@ -73,19 +73,17 @@ import UniformTypeIdentifiers
             try Data("content".utf8).write(to: folders.server.appending(path: "report.txt"))
             let model = makeModel()
             let filePath = path(folders.server.appending(path: "report.txt"))
-            let item = PaneItem(
+            let writer = ServerItemWriter(
                 reference: PaneItemReference(isOnServer: true, path: filePath.rawValue), isFolder: false
-            ) { try await model.makeLocalCopy(of: filePath) }
-            let provider = NSItemProvider()
-            provider.register(item)
-            let (name, content) = try await withCheckedThrowingContinuation { continuation in
-                _ = provider.loadFileRepresentation(forTypeIdentifier: UTType.data.identifier) { url, error in
-                    continuation.resume(with: Result {
-                        guard let url else { throw error ?? CocoaError(.fileReadUnknown) }
-                        return (url.lastPathComponent, try Data(contentsOf: url))
-                    })
+            ) { try await model.makeLocalCopy(of: $0) }
+            let name = writer.filePromiseProvider(writer, fileNameForType: writer.fileType)
+            let destination = folders.mac.appending(path: name)
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+                writer.filePromiseProvider(writer, writePromiseTo: destination) { error in
+                    if let error { continuation.resume(throwing: error) } else { continuation.resume() }
                 }
             }
+            let content = try Data(contentsOf: destination)
             #expect(name == "report.txt")
             #expect(content == Data("content".utf8))
             await model.close()
@@ -93,24 +91,19 @@ import UniformTypeIdentifiers
         }
     }
 
-    @Test func recognizesItemsDraggedBetweenPanesAndFromFinder() async throws {
-        let paneProvider = NSItemProvider()
-        paneProvider.register(PaneItem(
+    @Test func recognizesItemsDraggedBetweenPanesAndFromFinder() {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name(UUID().uuidString))
+        let writer = ServerItemWriter(
             reference: PaneItemReference(isOnServer: true, path: "/www/file"), isFolder: false
-        ) { throw CocoaError(.fileReadUnknown) })
-        let paneItem = try await load(paneProvider)
-        #expect(paneItem.path(for: .download) == RemotePath("/www/file"))
-        #expect(paneItem.path(for: .upload) == nil)
+        ) { _ in throw CocoaError(.fileReadUnknown) }
+        pasteboard.clearContents()
+        pasteboard.writeObjects([writer])
+        #expect(pasteboard.paths(for: .download) == [RemotePath("/www/file")])
+        #expect(pasteboard.paths(for: .upload).isEmpty)
 
-        let finderProvider = NSItemProvider(object: URL(fileURLWithPath: "/tmp/file") as NSURL)
-        let file = try await load(finderProvider)
-        #expect(file.path(for: .upload) == RemotePath("/tmp/file"))
-        #expect(file.path(for: .download) == nil)
-    }
-
-    private func load(_ provider: NSItemProvider) async throws -> DroppedItem {
-        try await withCheckedThrowingContinuation { continuation in
-            _ = provider.loadTransferable(type: DroppedItem.self) { continuation.resume(with: $0) }
-        }
+        pasteboard.clearContents()
+        pasteboard.writeObjects([URL(fileURLWithPath: "/tmp/file") as NSURL])
+        #expect(pasteboard.paths(for: .upload) == [RemotePath("/tmp/file")])
+        #expect(pasteboard.paths(for: .download).isEmpty)
     }
 }
