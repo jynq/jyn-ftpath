@@ -6,8 +6,8 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if let server = model.connectedServer, let serverPane = model.serverPane {
-                BrowserView(model: model, serverPane: serverPane, serverName: server.displayName)
+            if let server = model.connectedServer, let serverPane = model.serverPane, let transfers = model.transfers {
+                BrowserView(model: model, transfers: transfers, serverPane: serverPane, serverName: server.displayName)
                     .navigationTitle(Text(verbatim: server.displayName))
             } else {
                 NavigationSplitView {

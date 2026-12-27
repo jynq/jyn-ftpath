@@ -77,7 +77,10 @@ import Testing
                 contentRect: NSRect(x: 0, y: 0, width: 600, height: 800), styleMask: [.titled], backing: .buffered, defer: false
             )
             window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: PaneView(pane: pane, title: Text(verbatim: "")) { EmptyView() })
+            window.contentView = NSHostingView(rootView: PaneView(
+                pane: pane, title: Text(verbatim: ""), transfer: { _ in }, receive: { _ in },
+                makeFile: { URL(fileURLWithPath: $0.rawValue) }
+            ) { EmptyView() })
             window.orderFront(nil)
             defer { window.close() }
             try await Task.sleep(for: .seconds(1))

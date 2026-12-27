@@ -12,9 +12,22 @@ enum ErrorDescription {
         case let error as ConnectionError: message(for: error)
         case FileBrowserError.invalidName: "error.invalidName"
         case FileBrowserError.nameTaken: "error.nameTaken"
+        case let failure as TransferFailure: message(for: failure)
         case is KeychainError: "error.keychain"
         case is DecodingError: "error.storeDamaged"
         default: "error.unknown"
+        }
+    }
+
+    static func message(for failure: TransferFailure) -> LocalizedStringResource {
+        switch failure {
+        case .file(let error): message(for: error)
+        case .nameTaken: "error.nameTaken"
+        case .sourceChanged: "error.sourceChanged"
+        case .incomplete: "error.incomplete"
+        case .noSpace: "error.noSpace"
+        case .connection: "error.connectionLost"
+        case .unknown: "error.unknown"
         }
     }
 
