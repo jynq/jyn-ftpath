@@ -125,7 +125,7 @@ final class AppModel {
                 try await environment.localFolderStore.save(bookmark: renewedBookmark)
             }
             let root = RemotePath(folder.url.path(percentEncoded: false))
-            let pane = PaneModel(side: .mac, fileSystem: LocalFileSystem(), root: root)
+            let pane = PaneModel(side: .mac, fileSystem: LocalFileSystem())
             if transfers != nil, let localFolder { foldersUsedByTransfers.append(localFolder) }
             localFolder = folder
             localPane = pane

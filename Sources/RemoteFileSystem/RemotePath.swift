@@ -20,6 +20,16 @@ public struct RemotePath: Hashable, Sendable, CustomStringConvertible {
         return RemotePath(joined.isEmpty ? "." : joined)
     }
 
+    public var hierarchy: [RemotePath] {
+        rawValue.split(separator: "/").reduce(into: [.root]) { folders, component in
+            folders.append(folders[folders.count - 1].appending(String(component)))
+        }
+    }
+
+    public func isInside(_ folder: RemotePath) -> Bool {
+        hierarchy.starts(with: folder.hierarchy)
+    }
+
     public func appending(_ component: String) -> RemotePath {
         RemotePath(rawValue.hasSuffix("/") ? rawValue + component : rawValue + "/" + component)
     }

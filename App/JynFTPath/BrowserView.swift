@@ -8,6 +8,7 @@ struct BrowserView: View {
     let serverPane: PaneModel
     let serverName: String
     @State private var isChoosingFolder = false
+    @State private var suggestedFolder: RemotePath?
     @State private var isConfirmingDisconnect = false
 
     var body: some View {
@@ -49,7 +50,10 @@ struct BrowserView: View {
         .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
             Task { await model.chooseLocalFolder(result) }
         }
+        .fileDialogDefaultDirectory(suggestedFolder.map { URL(fileURLWithPath: $0.rawValue) })
+        .fileDialogMessage(Text("browser.folderAccessHint"))
     }
+
     private var panes: some View {
         HSplitView {
             Group {
@@ -59,9 +63,10 @@ struct BrowserView: View {
                         title: Text("browser.mac"),
                         transfer: { start($0, .upload) },
                         receive: { start($0, .download) },
-                        makeFile: { URL(fileURLWithPath: $0.rawValue) }
+                        makeFile: { URL(fileURLWithPath: $0.rawValue) },
+                        requestAccess: chooseFolder
                     ) {
-                        Button("browser.changeFolder", systemImage: "folder.badge.gearshape") { isChoosingFolder = true }
+                        Button("browser.changeFolder", systemImage: "folder.badge.gearshape") { chooseFolder(near: localPane.path) }
                     }
                 } else {
                     ContentUnavailableView {
@@ -69,7 +74,7 @@ struct BrowserView: View {
                     } description: {
                         Text("browser.noFolderHint")
                     } actions: {
-                        Button("browser.chooseFolder") { isChoosingFolder = true }
+                        Button("browser.chooseFolder") { chooseFolder(near: nil) }
                     }
                 }
             }
@@ -79,10 +84,16 @@ struct BrowserView: View {
                 title: Text(verbatim: serverName),
                 transfer: { start($0, .download) },
                 receive: { start($0, .upload) },
-                makeFile: { [transfers] in try await transfers.makeLocalCopy(of: $0) }
+                makeFile: { [transfers] in try await transfers.makeLocalCopy(of: $0) },
+                requestAccess: { _ in }
             ) { EmptyView() }
                 .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private func chooseFolder(near path: RemotePath?) {
+        suggestedFolder = path
+        isChoosingFolder = true
     }
 
     private func start(_ paths: [RemotePath], _ direction: TransferRequest.Direction) {
