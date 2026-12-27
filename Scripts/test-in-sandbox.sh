@@ -43,7 +43,7 @@ export TEST_RUNNER_SFTP_KEY_ED25519=$(base64 < "$workspace/ed25519" | tr -d '\n'
 export TEST_RUNNER_SFTP_KEY_ECDSA=$(base64 < "$workspace/ecdsa" | tr -d '\n')
 export TEST_RUNNER_SFTP_KEY_RSA=$(base64 < "$workspace/rsa" | tr -d '\n')
 
-xcodebuild test \
+xcodebuild test -onlyUsePackageVersionsFromResolvedFile \
     -project "$repository/App/JynFTPath.xcodeproj" \
     -scheme JynFTPath \
     -configuration "${CONFIGURATION:-Debug}" \
