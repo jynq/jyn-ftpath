@@ -1,3 +1,3 @@
-# Jyn FTPath
+# FTPath
 
 Native macOS SFTP client written in Swift and SwiftUI.
