@@ -16,8 +16,8 @@ import Testing
         try await operation(folder)
     }
 
-    private func pane(at folder: URL) -> PaneModel {
-        PaneModel(side: .mac, fileSystem: LocalFileSystem(), root: RemotePath(folder.path(percentEncoded: false)))
+    private func makePane() -> PaneModel {
+        PaneModel(side: .mac, fileSystem: LocalFileSystem())
     }
 
     @Test func remembersLocalFolderAfterRestart() async throws {
@@ -31,7 +31,7 @@ import Testing
             let second = AppModel(environment: AppEnvironment(directory: storage, keychainService: "unused"))
             await second.restoreLocalFolder()
             #expect(second.localPane?.visibleItems.map(\.name) == ["file"])
-            #expect(second.localPane?.canGoUp == false)
+            #expect(second.localPane?.path == second.localPane?.startPath)
         }
     }
 
@@ -39,17 +39,45 @@ import Testing
         try await withFolder { folder in
             let nested = folder.appending(path: "nested")
             try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: false)
-            let pane = pane(at: folder)
+            let pane = makePane()
             await pane.open(RemotePath(folder.path(percentEncoded: false)))
             await pane.activate(try #require(pane.visibleItems.first))
             #expect(pane.path?.name == "nested")
             await pane.createFolder(named: "created")
             #expect(pane.selectedItems.map(\.name) == ["created"])
-            await pane.goUp()
+            await pane.open(try #require(pane.parentPath))
             #expect(pane.visibleItems.map(\.name) == ["nested"])
-            #expect(!pane.canGoUp)
+            #expect(pane.path == pane.startPath)
+            #expect(!pane.isAccessible(try #require(pane.parentPath)))
             await pane.createFolder(named: "nested")
             #expect(pane.errorMessage != nil)
+        }
+    }
+
+    @Test func opensEveryFolderOfServerPath() async throws {
+        let pane = PaneModel(side: .server, fileSystem: LocalFileSystem())
+        let start = RemotePath(FileManager.default.temporaryDirectory.path(percentEncoded: false))
+        await pane.open(start)
+        #expect(pane.path?.hierarchy.allSatisfy(pane.isAccessible) == true)
+        let parent = try #require(pane.parentPath)
+        await pane.open(parent)
+        #expect(pane.path == parent)
+        await pane.open(try #require(pane.startPath))
+        #expect(pane.path == pane.startPath)
+        #expect(pane.errorMessage == nil)
+    }
+
+    @Test func choosingParentFolderOpensWayUp() async throws {
+        try await withFolder { folder in
+            let nested = folder.appending(path: "nested")
+            try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: false)
+            let model = AppModel(environment: AppEnvironment(directory: folder.appending(path: "storage"), keychainService: "unused"))
+            await model.chooseLocalFolder(.success(nested))
+            let parent = try #require(model.localPane?.parentPath)
+            #expect(model.localPane?.isAccessible(parent) == false)
+            await model.chooseLocalFolder(.success(folder))
+            #expect(model.localPane?.path == parent)
+            #expect(model.localPane?.visibleItems.contains { $0.name == "nested" } == true)
         }
     }
 
@@ -57,7 +85,7 @@ import Testing
         try await withFolder { folder in
             let name = "jyn-ftpath-\(UUID().uuidString)"
             try Data().write(to: folder.appending(path: name))
-            let pane = pane(at: folder)
+            let pane = makePane()
             await pane.open(RemotePath(folder.path(percentEncoded: false)))
             await pane.delete(pane.visibleItems)
             #expect(pane.errorMessage == nil)
@@ -68,7 +96,7 @@ import Testing
     @Test func scrollsTenThousandFilesSmoothly() async throws {
         try await withFolder { folder in
             for index in 0..<10_000 { try Data().write(to: folder.appending(path: "file\(index).txt")) }
-            let pane = pane(at: folder)
+            let pane = makePane()
             let clock = ContinuousClock()
             let loading = await clock.measure { await pane.open(RemotePath(folder.path(percentEncoded: false))) }
             #expect(pane.visibleItems.count == 10_000)
@@ -79,7 +107,7 @@ import Testing
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: PaneView(
                 pane: pane, title: Text(verbatim: ""), transfer: { _ in }, receive: { _ in },
-                makeFile: { URL(fileURLWithPath: $0.rawValue) }
+                makeFile: { URL(fileURLWithPath: $0.rawValue) }, requestAccess: { _ in }
             ) { EmptyView() })
             window.orderFront(nil)
             defer { window.close() }
