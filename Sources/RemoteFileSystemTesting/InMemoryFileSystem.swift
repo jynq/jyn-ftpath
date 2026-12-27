@@ -13,6 +13,12 @@ public actor InMemoryFileSystem: RemoteFileSystem {
 
     public init() {}
 
+    public func canonicalPath(of path: RemotePath) throws -> RemotePath {
+        let canonicalPath = path == RemotePath(".") ? .root : path
+        _ = try node(at: canonicalPath)
+        return canonicalPath
+    }
+
     public func list(at path: RemotePath) throws -> [RemoteItem] {
         guard case .directory = try node(at: path) else { throw RemoteFileError.serverFailure(code: 4) }
         return try nodes.keys.filter { $0 != .root && $0.parent == path }.map(attributes(at:))
@@ -59,6 +65,7 @@ public actor InMemoryFileSystem: RemoteFileSystem {
     public func move(from source: RemotePath, to destination: RemotePath) throws {
         _ = try node(at: source)
         _ = try node(at: destination.parent)
+        guard nodes[destination] == nil else { throw RemoteFileError.serverFailure(code: 4) }
         for path in nodes.keys where path == source || path.rawValue.hasPrefix(source.rawValue + "/") {
             let moved = RemotePath(destination.rawValue + path.rawValue.dropFirst(source.rawValue.count))
             nodes[moved] = nodes.removeValue(forKey: path)

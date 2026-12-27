@@ -26,6 +26,10 @@ public final class SFTPFileSystem: RemoteFileSystem {
         return SFTPFileSystem(connection: connection, maximumRequestsInFlight: max(1, maximumRequestsInFlight))
     }
 
+    public func canonicalPath(of path: RemotePath) async throws -> RemotePath {
+        try await perform { RemotePath(try await client.getRealPath(atPath: path.rawValue)) }
+    }
+
     public func list(at path: RemotePath) async throws -> [RemoteItem] {
         try await perform {
             try await directoryListingChannels.list(atPath: path.rawValue)
