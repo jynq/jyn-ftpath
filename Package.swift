@@ -8,6 +8,7 @@ let package = Package(
     products: [
         .library(name: "RemoteFileSystem", targets: ["RemoteFileSystem"]),
         .library(name: "FileTransferDomain", targets: ["FileTransferDomain"]),
+        .library(name: "LocalFileSystem", targets: ["LocalFileSystem"]),
         .library(name: "PlatformSecurity", targets: ["PlatformSecurity"]),
         .library(name: "SFTPTransport", targets: ["SFTPTransport"]),
         .executable(name: "transfer-benchmark", targets: ["TransferBenchmark"]),
@@ -23,6 +24,7 @@ let package = Package(
         .target(name: "RemoteFileSystem"),
         .target(name: "RemoteFileSystemTesting", dependencies: ["RemoteFileSystem"]),
         .target(name: "FileTransferDomain", dependencies: ["RemoteFileSystem"]),
+        .target(name: "LocalFileSystem", dependencies: ["RemoteFileSystem"]),
         .target(name: "PlatformSecurity", dependencies: ["FileTransferDomain"]),
         .target(name: "CBcryptBridge"),
         .target(
@@ -53,5 +55,6 @@ let package = Package(
             name: "FileTransferDomainTests",
             dependencies: ["RemoteFileSystem", "RemoteFileSystemTesting", "FileTransferDomain"]
         ),
+        .testTarget(name: "LocalFileSystemTests", dependencies: ["RemoteFileSystem", "LocalFileSystem"]),
     ]
 )

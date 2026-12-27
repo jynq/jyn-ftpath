@@ -260,4 +260,41 @@ struct SourceFailure: Error {}
             }
         }
     }
+
+    @Test func findsStartingFolderAsAbsolutePath() async throws {
+        try await OpenSSHTestServer.withConnection { fileSystem, _ in
+            let path = try await fileSystem.canonicalPath(of: RemotePath("."))
+            #expect(path.rawValue.hasPrefix("/"))
+        }
+    }
+
+    @Test func removesFolderTreeWithoutFollowingLinks() async throws {
+        try await OpenSSHTestServer.withConnection { fileSystem, server in
+            let nested = server.localFile("tree/nested")
+            try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+            try Data().write(to: nested.appendingPathComponent("file"))
+            try FileManager.default.createDirectory(at: server.localFile("kept"), withIntermediateDirectories: false)
+            try Data().write(to: server.localFile("kept/file"))
+            try FileManager.default.createSymbolicLink(
+                at: nested.appendingPathComponent("link"), withDestinationURL: server.localFile("kept")
+            )
+            let tree = try #require(try await fileSystem.list(at: server.remoteDirectory).first { $0.name == "tree" })
+            try await fileSystem.removeTree(at: tree)
+            #expect(try await fileSystem.list(at: server.remoteDirectory).map(\.name) == ["kept"])
+            #expect(FileManager.default.fileExists(atPath: server.localFile("kept/file").path))
+        }
+    }
+
+    @Test func refusesToRenameOverExistingFile() async throws {
+        try await OpenSSHTestServer.withConnection { fileSystem, server in
+            try Data("first".utf8).write(to: server.localFile("first"))
+            try Data("second".utf8).write(to: server.localFile("second"))
+            await #expect(throws: RemoteFileError.self) {
+                try await fileSystem.move(
+                    from: server.remoteDirectory.appending("first"), to: server.remoteDirectory.appending("second")
+                )
+            }
+            #expect(try Data(contentsOf: server.localFile("second")) == Data("second".utf8))
+        }
+    }
 }
