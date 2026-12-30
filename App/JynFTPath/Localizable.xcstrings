@@ -206,6 +206,47 @@
         }
       }
     },
+    "app.author" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JYN, author’s website"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JYN, strona autora"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JYN, Website des Autors"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JYN, site de l’auteur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JYN, sitio web del autor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JYN, сайт автора"
+          }
+        }
+      }
+    },
     "app.name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -243,6 +284,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "FTPath"
+          }
+        }
+      }
+    },
+    "app.rights %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© %@ Łukasz Filip Jyn. All rights reserved."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© %@ Łukasz Filip Jyn. Wszelkie prawa zastrzeżone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© %@ Łukasz Filip Jyn. Alle Rechte vorbehalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© %@ Łukasz Filip Jyn. Tous droits réservés."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© %@ Łukasz Filip Jyn. Todos los derechos reservados."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© %@ Łukasz Filip Jyn. Усі права захищено."
           }
         }
       }

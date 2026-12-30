@@ -54,6 +54,42 @@ private struct ServerListView: View {
         .toolbar {
             Button("servers.new", systemImage: "plus") { model.selectedServerIdentifier = nil }
         }
+        .safeAreaInset(edge: .top, spacing: 0) { AppHeader() }
+        .safeAreaInset(edge: .bottom, spacing: 0) { AppFooter() }
         .navigationSplitViewColumnWidth(min: 180, ideal: 220)
+    }
+}
+
+private struct AppHeader: View {
+    var body: some View {
+        HStack {
+            Link(destination: URL(string: "https://jyn.com.pl/")!) {
+                Text(verbatim: "<").foregroundStyle(.tint) + Text(verbatim: "JYN") + Text(verbatim: "/>").foregroundStyle(.tint)
+            }
+            .foregroundStyle(.primary)
+            .accessibilityLabel("app.author")
+            .help("app.author")
+            Text("app.name")
+        }
+        .font(.headline)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+    }
+}
+
+private struct AppFooter: View {
+    private let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    private let year = Calendar.current.component(.year, from: .now)
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("app.rights \(String(year))")
+            Text(verbatim: "v\(version)")
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
     }
 }
