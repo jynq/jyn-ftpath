@@ -38,7 +38,7 @@ public actor TransferQueue {
         var backupPath: RemotePath? { target?.parent.appending(".jyn-ftpath-\(transfer.id.uuidString.lowercased()).old") }
     }
 
-    // A server may store the last writes in a different order, so the end of a partial file is sent again.
+    // A server may reorder the last writes, so the end of a partial file is sent again.
     private static let resumeOverlap: UInt64 = 4 * 1024 * 1024
     private static let updateInterval = Duration.milliseconds(100)
     private static let shutDownLimit = Duration.seconds(5)
